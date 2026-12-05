@@ -26,7 +26,7 @@
 
     <!-- ?v=31 是版本號：每次改了 CSS 或 JS 就把數字 +1，手機才會重新下載新檔案
          記得 script.js 最上面的 APP_VERSION 也要改成一樣的數字（設定頁最下面會顯示） -->
-    <link rel="stylesheet" href="style.css?v=42">
+    <link rel="stylesheet" href="style.css?v=43">
 </head>
 <body>
 
@@ -164,78 +164,141 @@
         </section>
 
         <!-- ===== 設定頁 ===== -->
+        <!-- 主畫面是分組清單（習慣管理、刪除項目、帳戶設定），點一列進入那一項的子頁面，左上的 ‹ 回到清單 -->
         <section id="page-settings" hidden>
-            <!-- 管理項目：分類跟今日頁一樣，右邊的 ⊕ 也可以新增；↗ 進入排序模式，按住整列拖動調整順序 -->
-            <div class="section-head collapsible" data-collapse="manage-habit" style="margin-top: 16px">
-                <h2>長期習慣</h2>
-                <div class="head-btns">
-                    <button class="icon-btn sort-btn" data-sort="habit" aria-label="排序長期習慣" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
-                    <button class="icon-btn" data-add="habit" aria-label="新增習慣"><i data-lucide="circle-plus"></i></button>
-                    <button class="icon-btn collapse-btn" aria-label="收合長期習慣" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
+            <div id="settings-menu">
+                <h3 class="menu-title">習慣管理</h3>
+                <div class="menu-group">
+                    <button class="menu-row" data-open="habit">
+                        <i data-lucide="repeat"></i><span class="menu-label">長期習慣</span>
+                        <span class="menu-value" id="count-habit"></span><i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
+                    <button class="menu-row" data-open="goal">
+                        <i data-lucide="target"></i><span class="menu-label">短期進度</span>
+                        <span class="menu-value" id="count-goal"></span><i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
+                    <button class="menu-row" data-open="todo">
+                        <i data-lucide="list-todo"></i><span class="menu-label">待辦事項</span>
+                        <span class="menu-value" id="count-todo"></span><i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
                 </div>
-            </div>
-            <ul class="habit-list" id="manage-habit-list"></ul>
 
-            <div class="section-head collapsible" data-collapse="manage-goal">
-                <h2>短期進度</h2>
-                <div class="head-btns">
-                    <button class="icon-btn sort-btn" data-sort="goal" aria-label="排序短期進度" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
-                    <button class="icon-btn" data-add="goal" aria-label="新增短期目標"><i data-lucide="circle-plus"></i></button>
-                    <button class="icon-btn collapse-btn" aria-label="收合短期進度" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
+                <h3 class="menu-title">刪除項目</h3>
+                <div class="menu-group">
+                    <button class="menu-row" data-open="trash">
+                        <i data-lucide="trash-2"></i><span class="menu-label">垃圾桶</span>
+                        <span class="menu-value" id="count-trash"></span><i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
                 </div>
-            </div>
-            <ul class="habit-list" id="manage-goal-list"></ul>
 
-            <div class="section-head collapsible" data-collapse="manage-todo">
-                <h2>待辦事項</h2>
-                <div class="head-btns">
-                    <button class="icon-btn sort-btn" data-sort="todo" aria-label="排序待辦事項" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
-                    <button class="icon-btn" data-add="todo" aria-label="新增待辦事項"><i data-lucide="circle-plus"></i></button>
-                    <button class="icon-btn collapse-btn" aria-label="收合待辦事項" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
+                <h3 class="menu-title">帳戶設定</h3>
+                <div class="menu-group">
+                    <button class="menu-row" data-open="account">
+                        <i data-lucide="circle-user-round"></i><span class="menu-label">帳戶</span>
+                        <span class="menu-value" id="account-value">未登入</span><i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
+                    <button class="menu-row" data-open="push">
+                        <i data-lucide="bell"></i><span class="menu-label">推播通知</span>
+                        <span class="menu-value" id="push-value"></span><i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
+                    <button class="menu-row" data-open="backup">
+                        <i data-lucide="archive"></i><span class="menu-label">備份資料</span>
+                        <i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
                 </div>
+                <div class="menu-group">
+                    <button class="menu-row danger" id="reset-btn">
+                        <i data-lucide="rotate-ccw"></i><span class="menu-label">清除所有打卡紀錄</span>
+                    </button>
+                </div>
+                <p class="app-version" id="app-version"></p>
             </div>
-            <ul class="habit-list" id="manage-todo-list"></ul>
+
+            <!-- 子頁面：長期習慣、短期進度、待辦事項（右邊 ↗ 排序、⊕ 新增） -->
+            <div class="settings-sub" data-sub="habit" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>長期習慣</h2>
+                    <div class="head-btns">
+                        <button class="icon-btn sort-btn" data-sort="habit" aria-label="排序長期習慣" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
+                        <button class="icon-btn" data-add="habit" aria-label="新增習慣"><i data-lucide="circle-plus"></i></button>
+                    </div>
+                </div>
+                <ul class="habit-list" id="manage-habit-list"></ul>
+            </div>
+
+            <div class="settings-sub" data-sub="goal" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>短期進度</h2>
+                    <div class="head-btns">
+                        <button class="icon-btn sort-btn" data-sort="goal" aria-label="排序短期進度" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
+                        <button class="icon-btn" data-add="goal" aria-label="新增短期目標"><i data-lucide="circle-plus"></i></button>
+                    </div>
+                </div>
+                <ul class="habit-list" id="manage-goal-list"></ul>
+            </div>
+
+            <div class="settings-sub" data-sub="todo" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>待辦事項</h2>
+                    <div class="head-btns">
+                        <button class="icon-btn sort-btn" data-sort="todo" aria-label="排序待辦事項" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
+                        <button class="icon-btn" data-add="todo" aria-label="新增待辦事項"><i data-lucide="circle-plus"></i></button>
+                    </div>
+                </div>
+                <ul class="habit-list" id="manage-todo-list"></ul>
+            </div>
 
             <!-- 垃圾桶：刪掉的項目會先放這裡，可以還原或永久刪除 -->
-            <div class="section-head collapsible" data-collapse="trash">
-                <h2>垃圾桶</h2>
-                <div class="head-btns">
-                    <button class="delete-btn" id="empty-trash-btn" hidden>全部清空</button>
-                    <button class="icon-btn collapse-btn" aria-label="收合垃圾桶" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
+            <div class="settings-sub" data-sub="trash" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>垃圾桶</h2>
+                    <div class="head-btns">
+                        <button class="delete-btn" id="empty-trash-btn" hidden>全部清空</button>
+                    </div>
+                </div>
+                <ul class="habit-list" id="trash-list"></ul>
+            </div>
+
+            <div class="settings-sub" data-sub="account" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>帳戶</h2>
+                </div>
+                <p class="account-info" id="user-info">尚未登入</p>
+                <div class="backup-row">
+                    <button class="backup-btn" id="login-btn">用 Google 登入</button>
+                    <button class="backup-btn" id="logout-btn" hidden>登出</button>
                 </div>
             </div>
-            <ul class="habit-list" id="trash-list"></ul>
 
-            <div class="section-head">
-                <h2>帳戶</h2>
-            </div>
-            <p class="account-info" id="user-info">尚未登入</p>
-            <div class="backup-row">
-                <button class="backup-btn" id="login-btn">用 Google 登入</button>
-                <button class="backup-btn" id="logout-btn" hidden>登出</button>
-            </div>
-
-            <div class="section-head">
-                <h2>推播通知</h2>
-            </div>
-            <p class="account-info" id="push-info">請先登入，才能開啟推播通知</p>
-            <div class="backup-row">
-                <button class="backup-btn" id="push-btn" hidden>開啟推播通知</button>
-                <button class="backup-btn" id="push-off-btn" hidden>關閉推播通知</button>
+            <div class="settings-sub" data-sub="push" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>推播通知</h2>
+                </div>
+                <p class="account-info" id="push-info">請先登入，才能開啟推播通知</p>
+                <div class="backup-row">
+                    <button class="backup-btn" id="push-btn" hidden>開啟推播通知</button>
+                    <button class="backup-btn" id="push-off-btn" hidden>關閉推播通知</button>
+                </div>
             </div>
 
-            <div class="section-head">
-                <h2>備份資料</h2>
+            <div class="settings-sub" data-sub="backup" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>備份資料</h2>
+                </div>
+                <div class="backup-row">
+                    <button class="backup-btn" id="export-btn">匯出資料</button>
+                    <button class="backup-btn" id="import-btn">匯入資料</button>
+                </div>
+                <!-- 選擇檔案的元件，本身很醜所以藏起來，由「匯入資料」按鈕幫忙點它 -->
+                <input type="file" id="import-file" accept=".json,application/json" hidden>
             </div>
-            <div class="backup-row">
-                <button class="backup-btn" id="export-btn">匯出資料</button>
-                <button class="backup-btn" id="import-btn">匯入資料</button>
-            </div>
-            <!-- 選擇檔案的元件，本身很醜所以藏起來，由「匯入資料」按鈕幫忙點它 -->
-            <input type="file" id="import-file" accept=".json,application/json" hidden>
-
-            <button class="danger-btn" id="reset-btn">清除所有打卡紀錄</button>
-            <p class="app-version" id="app-version"></p>
         </section>
     </main>
 
@@ -376,9 +439,9 @@
         <button class="tab" data-page="settings"><i data-lucide="settings"></i>設定</button>
     </nav>
 
-<script src="image-crop.js?v=42"></script>
-<script src="script.js?v=42"></script>
+<script src="image-crop.js?v=43"></script>
+<script src="script.js?v=43"></script>
 <!-- Firebase 登入：用 type="module" 才能在裡面用 import -->
-<script type="module" src="firebase.js?v=42"></script>
+<script type="module" src="firebase.js?v=43"></script>
 </body>
 </html>

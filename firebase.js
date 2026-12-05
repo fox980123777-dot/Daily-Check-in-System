@@ -26,6 +26,7 @@ const provider = new GoogleAuthProvider();
 const userInfo = document.getElementById("user-info");
 const loginBtn = document.getElementById("login-btn");
 const logoutBtn = document.getElementById("logout-btn");
+const accountValue = document.getElementById("account-value"); // 設定主清單「帳戶」那一列右邊顯示的名字
 
 // ===== 登入 =====
 // 登入要等使用者在彈出視窗選帳號，所以用 async / await「等它做完」
@@ -325,6 +326,7 @@ async function syncImages(isRetry) {
 const pushInfo = document.getElementById("push-info");
 const pushBtn = document.getElementById("push-btn");
 const pushOffBtn = document.getElementById("push-off-btn");
+const pushValue = document.getElementById("push-value"); // 設定主清單「推播通知」那一列右邊的狀態
 // 瀏覽器不能用程式收回「允許通知」，所以關閉推播時在這台裝置記一個 pushOff，
 // 下次打開 App 就不會自動把推播代號存回去（每台裝置分開記）
 function isPushOff() {
@@ -371,23 +373,28 @@ async function updatePushArea(user) {
 
     if (!user) {
         pushInfo.textContent = "請先登入，才能開啟推播通知";
+        pushValue.textContent = "";
         return;
     }
     if (!(await canPush())) {
         pushInfo.textContent = "這裡不能收推播。iPhone 請用 Safari 的「分享 → 加入主畫面」，再從主畫面的圖示打開";
+        pushValue.textContent = "無法使用";
         return;
     }
     if (Notification.permission === "denied") {
         pushInfo.textContent = "通知被封鎖了。請到手機的「設定 → 通知 → 每日打卡」打開";
+        pushValue.textContent = "已封鎖";
         return;
     }
     if (Notification.permission === "granted" && isPushOff()) {
         pushInfo.textContent = "已關閉：這台裝置不會收到提醒";
+        pushValue.textContent = "已關閉";
         pushBtn.hidden = false;
         return;
     }
     if (Notification.permission === "granted") {
         pushInfo.textContent = "已開啟：這台裝置會在早上 8 點、晚上 8 點收到提醒";
+        pushValue.textContent = "已開啟";
         pushOffBtn.hidden = false;
         // 推播代號偶爾會更換，每次打開都重新存一次，確保是最新的
         saveDeviceToken(user).catch(function(error) {
@@ -396,6 +403,7 @@ async function updatePushArea(user) {
         return;
     }
     pushInfo.textContent = "還沒開啟。開啟後，網頁關著也會收到提醒";
+    pushValue.textContent = "未開啟";
     pushBtn.hidden = false;
 }
 
@@ -456,6 +464,7 @@ onAuthStateChanged(auth, async function(user) {
     updatePushArea(user);
     if (user) {
         userInfo.textContent = "已登入：" + user.displayName + "（同步中…）";
+        accountValue.textContent = user.displayName || "已登入";
         loginBtn.hidden = true;
         logoutBtn.hidden = false;
         try {
@@ -469,6 +478,7 @@ onAuthStateChanged(auth, async function(user) {
     } else {
         stopSync();
         userInfo.textContent = "尚未登入，資料只存在這台裝置";
+        accountValue.textContent = "未登入";
         loginBtn.hidden = false;
         logoutBtn.hidden = true;
     }

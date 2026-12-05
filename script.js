@@ -1,6 +1,6 @@
 // ===== 版本號 =====
 // 要跟 index.html 裡的 ?v= 數字一樣；設定頁最下面會顯示，用來確認手機是不是已經更新到新版
-const APP_VERSION = 42;
+const APP_VERSION = 43;
 
 // ===== 現在時間（測試用：可以假裝今天是別天） =====
 // 網址後面加 ?today=2026-11-13，整個 App 就會把那天當作「今天」，用來預覽明天、下個月的樣子
@@ -743,12 +743,6 @@ function setSorting(type) {
         btn.innerHTML = '<i data-lucide="' + (on ? "check" : "arrow-up-right") + '"></i>';
         // 排序時先把 ⊕ 藏起來，免得按錯
         btn.parentElement.querySelector("[data-add]").hidden = on;
-        // 收起來的區塊要排序的話，先展開
-        const head = btn.closest(".section-head");
-        if (on && head.classList.contains("collapsed")) {
-            setCollapsed(head, false);
-            saveCollapsed(loadCollapsed().filter(function(k) { return k !== head.dataset.collapse; }));
-        }
     });
     renderSettings();
     drawIcons();
@@ -826,6 +820,8 @@ function renderSettings() {
     Object.keys(lists).forEach(function(type) {
         lists[type].innerHTML = "";
         const count = habits.filter(function(h) { return (h.type || "habit") === type; }).length;
+        // 設定主清單那一列右邊顯示有幾項
+        document.getElementById("count-" + type).textContent = count > 0 ? count + " 項" : "";
         if (count === 0) {
             lists[type].appendChild(makeEmpty(emptyText[type]));
         }
@@ -1551,6 +1547,7 @@ function renderTrash() {
     const list = document.getElementById("trash-list");
     list.innerHTML = "";
     document.getElementById("empty-trash-btn").hidden = (trash.length === 0);
+    document.getElementById("count-trash").textContent = trash.length > 0 ? trash.length + " 項" : "";
 
     if (trash.length === 0) {
         list.appendChild(makeEmpty("垃圾桶是空的"));
@@ -1934,6 +1931,31 @@ document.getElementById("next-month").addEventListener("click", function() {
     render();
 });
 
+// ===== 設定頁：主清單 ↔ 子頁面 =====
+// name：要打開哪一個子頁面（data-sub 的值）；null = 回到主清單
+function openSettingsSub(name) {
+    document.getElementById("settings-menu").hidden = (name !== null);
+    document.querySelectorAll("#page-settings .settings-sub").forEach(function(sub) {
+        sub.hidden = (sub.dataset.sub !== name);
+    });
+    if (sortingType) {
+        setSorting(null); // 離開子頁面就結束排序模式
+    }
+    window.scrollTo(0, 0);
+}
+
+document.querySelectorAll("#page-settings [data-open]").forEach(function(row) {
+    row.addEventListener("click", function() {
+        openSettingsSub(row.dataset.open);
+    });
+});
+
+document.querySelectorAll("#page-settings .back-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+        openSettingsSub(null);
+    });
+});
+
 // ===== 底部選單：切換頁面 =====
 const PAGE_TITLES = { home: "首頁", today: "今日", calendar: "日曆", stats: "統計", settings: "設定" };
 
@@ -1948,10 +1970,7 @@ document.querySelectorAll(".tab").forEach(function(tab) {
             document.getElementById("page-" + name).hidden = (name !== page);
         });
         document.getElementById("page-title").textContent = PAGE_TITLES[page];
-        if (sortingType) {
-            setSorting(null); // 離開設定頁就結束排序模式
-        }
-        window.scrollTo(0, 0);
+        openSettingsSub(null); // 設定頁每次都從主清單開始（也會結束排序模式、捲回最上面）
     });
 });
 
