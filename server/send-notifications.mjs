@@ -208,7 +208,7 @@ try {
             continue;
         }
         const data = userDoc.data();
-        const habits = (data.habits || []).filter(function(h) { return !h.deleted; }); // 已刪除的不推播
+        const habits = (data.habits || []).filter(function(h) { return !h.deleted && !h.frozen; }); // 已刪除、冷凍中的不推播
         const records = data.records || {};
 
         let message = null;

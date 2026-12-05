@@ -1,6 +1,6 @@
 // ===== 版本號 =====
 // 要跟 index.html 裡的 ?v= 數字一樣；設定頁最下面會顯示，用來確認手機是不是已經更新到新版
-const APP_VERSION = 49;
+const APP_VERSION = 51;
 
 // ===== 現在時間（測試用：可以假裝今天是別天） =====
 // 網址後面加 ?today=2026-11-13，整個 App 就會把那天當作「今天」，用來預覽明天、下個月的樣子
@@ -254,6 +254,35 @@ function countsForStreak(item) {
     return item.inStreak !== false;
 }
 
+// ===== 冷凍庫 =====
+// 冷凍：暫時不做的項目，不顯示在今日頁、設定的分類清單，冷凍期間也不算進打卡、連續天數和統計
+// frozen：送進冷凍庫的那一天（還在冷凍中才有）
+// frozenRanges：以前冷凍過的期間 [{ from, to }]（解凍時記下來，那幾天才不會變成「沒做」害連續打卡斷掉）
+function isFrozen(item) {
+    return Boolean(item.frozen);
+}
+
+function isFrozenOn(item, key) {
+    if (item.frozen && key >= item.frozen) {
+        return true;
+    }
+    return (item.frozenRanges || []).some(function(r) { return key >= r.from && key <= r.to; });
+}
+
+// 解凍：把這次冷凍的期間（冷凍那天 ~ 昨天）記進 frozenRanges；今天冷凍今天解凍就不用記
+function unfreeze(item) {
+    if (!item.frozen) {
+        return;
+    }
+    const yesterday = now();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayKey = toDateKey(yesterday);
+    if (item.frozen <= yesterdayKey) {
+        item.frozenRanges = (item.frozenRanges || []).concat([{ from: item.frozen, to: yesterdayKey }]);
+    }
+    delete item.frozen;
+}
+
 // 那一天有沒有需要做、而且算入連續打卡的項目
 function hasItemsOn(date) {
     const key = toDateKey(date);
@@ -291,6 +320,12 @@ function countStreak(records) {
 
 function isGoal(item) {
     return item.type === "goal";
+}
+
+// 已經完成（結束日期過了）的短期目標：會自動收進設定的「收藏庫」，今日頁和設定的短期進度就不再顯示
+// 把結束日期改到今天以後，就會回到短期進度
+function isGoalEnded(item) {
+    return isGoal(item) && item.end < toDateKey(now());
 }
 
 // 長期習慣和短期目標都可以只在每週某幾天做：days 是星期的數字（0 = 日、1 = 一 … 6 = 六）
@@ -568,12 +603,12 @@ function makeEmpty(text) {
 
 function renderToday() {
     const current = now();
-    const habits = loadHabits();
+    const habits = loadHabits().filter(function(h) { return !isFrozen(h); }); // 冷凍中的在冷凍庫
     const records = loadRecords();
     const doneToday = records[toDateKey(current)] || [];
 
     const dailyHabits = habits.filter(isDailyHabit);
-    const goals = habits.filter(isGoal);
+    const goals = habits.filter(function(h) { return isGoal(h) && !isGoalEnded(h); }); // 已完成的在收藏庫
     const todos = habits.filter(function(h) { return isTodo(h) && isTodoVisible(h); });
 
     document.getElementById("date").textContent = formatDate(current);
@@ -748,18 +783,21 @@ function setSorting(type) {
     drawIcons();
 }
 
-// 把某一類的項目照 ids 的順序重新排；其他類的項目位置不動
+// 把某一類的項目照 ids 的順序重新排；其他類的項目（和收藏庫裡已完成的短期目標）位置不動
 function saveOrder(type, ids) {
     const habits = loadHabits();
     const sorted = ids.map(function(id) {
         return habits.find(function(h) { return h.id === id; });
     }).filter(function(h) { return h; });
-    const sameType = habits.filter(function(h) { return (h.type || "habit") === type; });
+    function isListed(h) {
+        return (h.type || "habit") === type && !isGoalEnded(h) && !isFrozen(h);
+    }
+    const sameType = habits.filter(isListed);
     if (sorted.length !== sameType.length) {
         return; // 拖動途中資料被改過（例如別台裝置同步過來），這次就不存，免得弄丟項目
     }
     const result = habits.map(function(h) {
-        return (h.type || "habit") === type ? sorted.shift() : h;
+        return isListed(h) ? sorted.shift() : h;
     });
     saveHabits(result);
     render();
@@ -809,7 +847,8 @@ function startDrag(event, row) {
 }
 
 function renderSettings() {
-    const habits = loadHabits();
+    // 已完成的短期目標在收藏庫（renderCollection）、冷凍中的在冷凍庫（renderFreezer），不放這裡
+    const habits = loadHabits().filter(function(h) { return !isGoalEnded(h) && !isFrozen(h); });
     // 分成三類，跟今日頁一樣：長期習慣、短期進度、待辦事項
     const lists = {
         habit: document.getElementById("manage-habit-list"),
@@ -889,6 +928,9 @@ let statsRange = "week"; // "week" = 本週、"month" = 本月
 
 // 某個項目在那一天要不要做？習慣每天都要；短期目標只有在期間內才要
 function isActiveOn(item, key) {
+    if (isFrozenOn(item, key)) {
+        return false; // 冷凍期間不用做
+    }
     if (isTodo(item)) {
         return false; // 待辦事項不算進打卡和統計
     }
@@ -1179,6 +1221,8 @@ function render() {
     renderCalendar();
     renderStats();
     renderSettings();
+    renderCollection();
+    renderFreezer();
     renderTrash();
     if (recordDialog.open) {
         renderRecord(); // 紀錄視窗開著的話也要更新（例如其他裝置同步過來）
@@ -1201,7 +1245,7 @@ function loadReadNotices() {
 
 // 回傳現在所有的通知：[{ id, icon, text, note }]
 function getNotices() {
-    const habits = loadHabits();
+    const habits = loadHabits().filter(function(h) { return !isFrozen(h); }); // 冷凍中的不提醒
     const records = loadRecords();
     const current = now();
     const todayKey = toDateKey(current);
@@ -1542,6 +1586,114 @@ function purgeHabits(ids) {
     render();
 }
 
+// ===== 冷凍庫：送入冷凍庫的項目 =====
+// 最近冷凍的放最上面；可以解凍（回到原本的分類）或刪除（放進垃圾桶）
+function renderFreezer() {
+    const items = loadHabits().filter(isFrozen).sort(function(a, b) {
+        return a.frozen < b.frozen ? 1 : (a.frozen > b.frozen ? -1 : 0);
+    });
+    const list = document.getElementById("freezer-list");
+    list.innerHTML = "";
+    document.getElementById("count-freezer").textContent = items.length > 0 ? items.length + " 項" : "";
+
+    if (items.length === 0) {
+        list.appendChild(makeEmpty("冷凍庫是空的"));
+        return;
+    }
+
+    const typeName = { habit: "長期習慣", goal: "短期目標", todo: "待辦事項" };
+    items.forEach(function(item) {
+        const row = document.createElement("li");
+        row.className = "setting-row";
+        row.appendChild(makeItemIcon(item));
+        row.appendChild(makeHabitText(item.name,
+            typeName[item.type || "habit"] + " · " + item.frozen.slice(5).replace("-", "/") + " 冷凍"));
+
+        const thaw = document.createElement("button");
+        thaw.className = "edit-btn";
+        thaw.textContent = "解凍";
+        thaw.addEventListener("click", function() {
+            const habits = loadHabits();
+            const target = habits.find(function(h) { return h.id === item.id; });
+            if (target) {
+                unfreeze(target);
+                saveHabits(habits);
+                render();
+            }
+        });
+        row.appendChild(thaw);
+
+        const del = document.createElement("button");
+        del.className = "delete-btn";
+        del.textContent = "刪除";
+        del.addEventListener("click", function() {
+            deleteHabit(item);
+        });
+        row.appendChild(del);
+
+        list.appendChild(row);
+    });
+}
+
+// ===== 收藏庫：已完成（結束日期過了）的短期目標 =====
+// 最近結束的放最上面；可以編輯（把結束日期改到今天以後就會回到短期進度）或刪除（放進垃圾桶）
+function renderCollection() {
+    const records = loadRecords();
+    const goals = loadHabits().filter(function(h) { return isGoalEnded(h) && !isFrozen(h); }).sort(function(a, b) {
+        return a.end < b.end ? 1 : (a.end > b.end ? -1 : 0);
+    });
+    const list = document.getElementById("collection-list");
+    list.innerHTML = "";
+    document.getElementById("count-collection").textContent = goals.length > 0 ? goals.length + " 項" : "";
+
+    if (goals.length === 0) {
+        list.appendChild(makeEmpty("還沒有完成的短期目標"));
+        return;
+    }
+
+    goals.forEach(function(goal) {
+        // 期間內要做的日子有幾天、其中打卡了幾天
+        let planned = 0;
+        let done = 0;
+        const day = fromDateKey(goal.start);
+        const end = fromDateKey(goal.end);
+        while (day <= end) {
+            const key = toDateKey(day);
+            if (isGoalDay(goal, key)) {
+                planned++;
+                if ((records[key] || []).includes(goal.id)) {
+                    done++;
+                }
+            }
+            day.setDate(day.getDate() + 1);
+        }
+
+        const row = document.createElement("li");
+        row.className = "setting-row";
+        row.appendChild(makeItemIcon(goal));
+        row.appendChild(makeHabitText(goal.name,
+            goal.start.slice(5).replace("-", "/") + " ~ " + goal.end.slice(5).replace("-", "/") + " · 打卡 " + done + " / " + planned + " 天"));
+
+        const edit = document.createElement("button");
+        edit.className = "edit-btn";
+        edit.textContent = "編輯";
+        edit.addEventListener("click", function() {
+            openAddDialog("goal", goal);
+        });
+        row.appendChild(edit);
+
+        const del = document.createElement("button");
+        del.className = "delete-btn";
+        del.textContent = "刪除";
+        del.addEventListener("click", function() {
+            deleteHabit(goal);
+        });
+        row.appendChild(del);
+
+        list.appendChild(row);
+    });
+}
+
 function renderTrash() {
     const trash = loadAllHabits().filter(function(h) { return h.deleted; });
     const list = document.getElementById("trash-list");
@@ -1771,6 +1923,7 @@ function openAddDialog(type, item) {
     document.getElementById("end-label").textContent = (type === "todo") ? "期限" : "結束日期";
     document.getElementById("weekday-field").hidden = (type === "todo"); // 長期習慣、短期目標可以選每週幾
     document.getElementById("streak-field").hidden = (type === "todo"); // 待辦事項本來就不算連續打卡
+    document.getElementById("input-freeze").checked = isEdit && isFrozen(item);
     if (isEdit) {
         // 編輯：把原本的內容填進去
         document.getElementById("input-name").value = item.name;
@@ -1880,7 +2033,23 @@ document.getElementById("add-form").addEventListener("submit", function(event) {
         if (habits[index].done) {
             newItem.done = habits[index].done; // 待辦事項的完成日期也要保留
         }
+        // 冷凍的日期和以前冷凍過的期間也要保留
+        if (habits[index].frozen) {
+            newItem.frozen = habits[index].frozen;
+        }
+        if (habits[index].frozenRanges) {
+            newItem.frozenRanges = habits[index].frozenRanges;
+        }
         habits[index] = newItem;
+    }
+
+    // 送入冷凍庫：打開 → 從今天開始冷凍；關掉 → 解凍
+    if (document.getElementById("input-freeze").checked) {
+        if (!newItem.frozen) {
+            newItem.frozen = toDateKey(now());
+        }
+    } else {
+        unfreeze(newItem);
     }
 
     saveHabits(habits);
@@ -2109,7 +2278,7 @@ function findBackupProblem(data) {
             return where + "的圖片代號格式不對";
         }
         if (item.type !== undefined && item.type !== "goal" && item.type !== "todo") return where + "的種類不對";
-        if (![item.created, item.start, item.end, item.done, item.deleted].every(isDateOrMissing)) {
+        if (![item.created, item.start, item.end, item.done, item.deleted, item.frozen].every(isDateOrMissing)) {
             return where + "的日期格式不對";
         }
         if ((item.type === "goal" || item.type === "todo") && (item.start === undefined || item.end === undefined)) {
@@ -2121,6 +2290,11 @@ function findBackupProblem(data) {
             return where + "的星期幾格式不對";
         }
         if (item.inStreak !== undefined && typeof item.inStreak !== "boolean") return where + "的連續打卡設定不對";
+        if (item.frozenRanges !== undefined && !(Array.isArray(item.frozenRanges) && item.frozenRanges.every(function(r) {
+            return isPlainObject(r) && DATE.test(r.from) && DATE.test(r.to);
+        }))) {
+            return where + "的冷凍期間格式不對";
+        }
     }
 
     // ② 打卡紀錄：{ "2026-11-08": ["read", "sport"] }
