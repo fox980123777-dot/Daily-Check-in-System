@@ -735,8 +735,10 @@ svg {
     from {
         transform: translateX(0);
     }
+    /* 滑一整個畫面寬（100vw），不是自己的寬度（100%）：
+       子頁面左邊本來就離畫面邊緣有 16px，只滑 100% 的話最後會留一條卡在手機邊框上 */
     to {
-        transform: translateX(100%);
+        transform: translateX(100vw);
     }
 }
 
