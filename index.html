@@ -26,7 +26,7 @@
 
     <!-- ?v=31 是版本號：每次改了 CSS 或 JS 就把數字 +1，手機才會重新下載新檔案
          記得 script.js 最上面的 APP_VERSION 也要改成一樣的數字（設定頁最下面會顯示） -->
-    <link rel="stylesheet" href="style.css?v=41">
+    <link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 
@@ -165,10 +165,11 @@
 
         <!-- ===== 設定頁 ===== -->
         <section id="page-settings" hidden>
-            <!-- 管理項目：分類跟今日頁一樣，右邊的 ⊕ 也可以新增 -->
+            <!-- 管理項目：分類跟今日頁一樣，右邊的 ⊕ 也可以新增；↗ 進入排序模式，按住整列拖動調整順序 -->
             <div class="section-head collapsible" data-collapse="manage-habit" style="margin-top: 16px">
                 <h2>長期習慣</h2>
                 <div class="head-btns">
+                    <button class="icon-btn sort-btn" data-sort="habit" aria-label="排序長期習慣" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
                     <button class="icon-btn" data-add="habit" aria-label="新增習慣"><i data-lucide="circle-plus"></i></button>
                     <button class="icon-btn collapse-btn" aria-label="收合長期習慣" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
                 </div>
@@ -178,6 +179,7 @@
             <div class="section-head collapsible" data-collapse="manage-goal">
                 <h2>短期進度</h2>
                 <div class="head-btns">
+                    <button class="icon-btn sort-btn" data-sort="goal" aria-label="排序短期進度" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
                     <button class="icon-btn" data-add="goal" aria-label="新增短期目標"><i data-lucide="circle-plus"></i></button>
                     <button class="icon-btn collapse-btn" aria-label="收合短期進度" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
                 </div>
@@ -187,6 +189,7 @@
             <div class="section-head collapsible" data-collapse="manage-todo">
                 <h2>待辦事項</h2>
                 <div class="head-btns">
+                    <button class="icon-btn sort-btn" data-sort="todo" aria-label="排序待辦事項" aria-pressed="false"><i data-lucide="arrow-up-right"></i></button>
                     <button class="icon-btn" data-add="todo" aria-label="新增待辦事項"><i data-lucide="circle-plus"></i></button>
                     <button class="icon-btn collapse-btn" aria-label="收合待辦事項" aria-expanded="true"><i data-lucide="chevron-down"></i></button>
                 </div>
@@ -373,9 +376,9 @@
         <button class="tab" data-page="settings"><i data-lucide="settings"></i>設定</button>
     </nav>
 
-<script src="image-crop.js?v=41"></script>
-<script src="script.js?v=41"></script>
+<script src="image-crop.js?v=42"></script>
+<script src="script.js?v=42"></script>
 <!-- Firebase 登入：用 type="module" 才能在裡面用 import -->
-<script type="module" src="firebase.js?v=41"></script>
+<script type="module" src="firebase.js?v=42"></script>
 </body>
 </html>

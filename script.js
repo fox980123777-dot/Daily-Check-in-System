@@ -1,6 +1,6 @@
 // ===== 版本號 =====
 // 要跟 index.html 裡的 ?v= 數字一樣；設定頁最下面會顯示，用來確認手機是不是已經更新到新版
-const APP_VERSION = 41;
+const APP_VERSION = 42;
 
 // ===== 現在時間（測試用：可以假裝今天是別天） =====
 // 網址後面加 ?today=2026-11-13，整個 App 就會把那天當作「今天」，用來預覽明天、下個月的樣子
@@ -726,6 +726,94 @@ function renderCalendar() {
     appendNoteOnlyRows(list, selectedDay, doneIds);
 }
 
+// ===== 設定頁：排序模式 =====
+// sortingType：正在排序哪一類（"habit" / "goal" / "todo"），null = 沒有在排序
+// 排序模式中，那一類的每一列會藏起編輯、刪除，按住整列上下拖動就能調整順序
+// 順序就是 habits 陣列裡的先後，今日頁、統計頁等也會跟著用新的順序
+let sortingType = null;
+
+function setSorting(type) {
+    sortingType = type;
+    document.querySelectorAll("#page-settings .sort-btn").forEach(function(btn) {
+        const on = btn.dataset.sort === type;
+        const title = btn.closest(".section-head").querySelector("h2").textContent;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.setAttribute("aria-label", on ? "完成排序" : "排序" + title);
+        btn.innerHTML = '<i data-lucide="' + (on ? "check" : "arrow-up-right") + '"></i>';
+        // 排序時先把 ⊕ 藏起來，免得按錯
+        btn.parentElement.querySelector("[data-add]").hidden = on;
+        // 收起來的區塊要排序的話，先展開
+        const head = btn.closest(".section-head");
+        if (on && head.classList.contains("collapsed")) {
+            setCollapsed(head, false);
+            saveCollapsed(loadCollapsed().filter(function(k) { return k !== head.dataset.collapse; }));
+        }
+    });
+    renderSettings();
+    drawIcons();
+}
+
+// 把某一類的項目照 ids 的順序重新排；其他類的項目位置不動
+function saveOrder(type, ids) {
+    const habits = loadHabits();
+    const sorted = ids.map(function(id) {
+        return habits.find(function(h) { return h.id === id; });
+    }).filter(function(h) { return h; });
+    const sameType = habits.filter(function(h) { return (h.type || "habit") === type; });
+    if (sorted.length !== sameType.length) {
+        return; // 拖動途中資料被改過（例如別台裝置同步過來），這次就不存，免得弄丟項目
+    }
+    const result = habits.map(function(h) {
+        return (h.type || "habit") === type ? sorted.shift() : h;
+    });
+    saveHabits(result);
+    render();
+}
+
+// 按住整列拖動：用 pointer 事件，手指和滑鼠都能用
+function startDrag(event, row) {
+    event.preventDefault();
+    const list = row.parentElement;
+    const before = Array.from(list.children).map(function(li) { return li.dataset.id; }).join(",");
+    let startY = event.clientY;
+    row.setPointerCapture(event.pointerId);
+    row.classList.add("dragging");
+
+    function onMove(e) {
+        // 拖過旁邊那一列的一半，就跟它交換位置
+        const prev = row.previousElementSibling;
+        const next = row.nextElementSibling;
+        const rowRect = row.getBoundingClientRect();
+        const center = rowRect.top + rowRect.height / 2;
+        const oldTop = row.offsetTop;
+        if (next && e.clientY > startY && center > next.getBoundingClientRect().top + next.offsetHeight / 2) {
+            list.insertBefore(next, row);
+        } else if (prev && e.clientY < startY && center < prev.getBoundingClientRect().top + prev.offsetHeight / 2) {
+            list.insertBefore(row, prev);
+        }
+        // 換了位置之後，起點跟著移動，列才不會跳
+        startY += row.offsetTop - oldTop;
+        row.style.transform = "translateY(" + (e.clientY - startY) + "px)";
+    }
+
+    function onEnd() {
+        row.removeEventListener("pointermove", onMove);
+        row.removeEventListener("pointerup", onEnd);
+        row.removeEventListener("pointercancel", onEnd);
+        row.classList.remove("dragging");
+        row.style.transform = "";
+        const ids = Array.from(list.children).map(function(li) { return li.dataset.id; });
+        if (ids.join(",") !== before) {
+            saveOrder(sortingType, ids);
+        }
+    }
+
+    row.addEventListener("pointermove", onMove);
+    row.addEventListener("pointerup", onEnd);
+    row.addEventListener("pointercancel", onEnd);
+}
+
 function renderSettings() {
     const habits = loadHabits();
     // 分成三類，跟今日頁一樣：長期習慣、短期進度、待辦事項
@@ -767,6 +855,18 @@ function renderSettings() {
                 : "期限 " + item.end.slice(5).replace("-", "/");
         }
         row.appendChild(makeHabitText(item.name, note));
+        row.dataset.id = item.id;
+
+        // 排序模式：不顯示編輯、刪除，按住整列就能拖動
+        if (sortingType === (item.type || "habit")) {
+            row.classList.add("sorting");
+            row.setAttribute("aria-label", "拖動調整「" + item.name + "」的順序");
+            row.addEventListener("pointerdown", function(event) {
+                startDrag(event, row);
+            });
+            list.appendChild(row);
+            return;
+        }
 
         const edit = document.createElement("button");
         edit.className = "edit-btn";
@@ -1806,6 +1906,15 @@ document.querySelectorAll("#page-settings [data-add]").forEach(function(btn) {
     });
 });
 
+// 設定頁 ⊕ 旁邊的 ↗：進入排序模式；再按一次（變成 ✓）就結束
+document.querySelectorAll("#page-settings .sort-btn").forEach(function(btn) {
+    btn.addEventListener("click", function(event) {
+        // 按鈕裡的圖示會被換掉，標題列就認不出點的是按鈕，所以不讓它收合
+        event.stopPropagation();
+        setSorting(sortingType === btn.dataset.sort ? null : btn.dataset.sort);
+    });
+});
+
 document.getElementById("add-goal-btn").addEventListener("click", function() {
     openAddDialog("goal");
 });
@@ -1839,6 +1948,9 @@ document.querySelectorAll(".tab").forEach(function(tab) {
             document.getElementById("page-" + name).hidden = (name !== page);
         });
         document.getElementById("page-title").textContent = PAGE_TITLES[page];
+        if (sortingType) {
+            setSorting(null); // 離開設定頁就結束排序模式
+        }
         window.scrollTo(0, 0);
     });
 });

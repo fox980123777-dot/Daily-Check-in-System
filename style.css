@@ -595,6 +595,26 @@ svg {
     color: #dc2626;
 }
 
+/* 排序模式：標題列的 ↗ 變成 ✓（跟文字同色，淺色模式是黑色）；按住整列拖動 */
+.sort-btn.active {
+    color: var(--text);
+}
+
+.setting-row.sorting {
+    cursor: grab;
+    touch-action: none;  /* 手指按住列時不要捲動畫面 */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;  /* iPhone 長按不要跳出選單 */
+}
+
+.setting-row.dragging {
+    position: relative;
+    z-index: 1;
+    cursor: grabbing;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
 /* ===== 帳戶 ===== */
 .account-info {
     margin-bottom: 12px;
