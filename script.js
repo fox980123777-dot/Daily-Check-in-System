@@ -1,6 +1,6 @@
 // ===== 版本號 =====
 // 要跟 index.html 裡的 ?v= 數字一樣；設定頁最下面會顯示，用來確認手機是不是已經更新到新版
-const APP_VERSION = 43;
+const APP_VERSION = 44;
 
 // ===== 現在時間（測試用：可以假裝今天是別天） =====
 // 網址後面加 ?today=2026-11-13，整個 App 就會把那天當作「今天」，用來預覽明天、下個月的樣子
@@ -1937,6 +1937,7 @@ function openSettingsSub(name) {
     document.getElementById("settings-menu").hidden = (name !== null);
     document.querySelectorAll("#page-settings .settings-sub").forEach(function(sub) {
         sub.hidden = (sub.dataset.sub !== name);
+        sub.classList.remove("closing"); // 關閉動畫播到一半就切換的話，直接收掉
     });
     if (sortingType) {
         setSorting(null); // 離開子頁面就結束排序模式
@@ -1950,9 +1951,24 @@ document.querySelectorAll("#page-settings [data-open]").forEach(function(row) {
     });
 });
 
+// 按 ‹：子頁面先往右滑出去（由左到右），播完再回到主清單
+// 手機開了「減少動態效果」就不播，直接回去
 document.querySelectorAll("#page-settings .back-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
-        openSettingsSub(null);
+        const sub = btn.closest(".settings-sub");
+        if (sub.classList.contains("closing")) {
+            return; // 已經在關了，連按不要重複處理
+        }
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            openSettingsSub(null);
+            return;
+        }
+        sub.classList.add("closing");
+        sub.addEventListener("animationend", function() {
+            if (sub.classList.contains("closing")) { // 中途切到別的分頁就不用再做
+                openSettingsSub(null);
+            }
+        }, { once: true });
     });
 });
 

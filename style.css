@@ -701,6 +701,47 @@ svg {
     margin-left: -8px;
 }
 
+/* 打開子頁面：從右邊滑進來
+   子頁面從 hidden（不顯示）變成顯示時，動畫會自動重新播一次 */
+#page-settings {
+    overflow-x: clip; /* 滑進來的途中，不要讓畫面出現左右捲動 */
+}
+
+.settings-sub {
+    animation: slide-in-right 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes slide-in-right {
+    from {
+        transform: translateX(100%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+/* 按 ‹ 關閉：往右滑出去（由左到右），播完 script.js 才把它藏起來、顯示主清單 */
+.settings-sub.closing {
+    animation: slide-out-right 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    pointer-events: none; /* 滑出去的途中不要再被點到 */
+}
+
+@keyframes slide-out-right {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-sub,
+    .settings-sub.closing {
+        animation: none;
+    }
+}
+
 /* ===== 新增視窗 ===== */
 dialog {
     width: min(92vw, 380px);
