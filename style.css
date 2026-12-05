@@ -635,10 +635,18 @@ svg {
 }
 
 /* ===== 設定主清單：分組的圓角卡片，每列是「圖示、名稱、右邊狀態、›」 ===== */
+/* 標題的高度、上下間距跟子頁面的標題列（.sub-head）一樣，切換時標題才會在同一個位置 */
 .menu-title {
-    margin: 20px 4px 10px;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    margin: 20px 4px 12px;
     font-size: 16px;
     font-weight: 600;
+}
+
+.menu-title:first-child {
+    margin-top: 16px;
 }
 
 .menu-group {
@@ -687,6 +695,7 @@ svg {
 /* 子頁面最上面：‹ 回到設定、標題、右邊的按鈕 */
 .sub-head {
     gap: 4px;
+    margin-top: 16px; /* 跟主清單第一個標題（.menu-title）一樣 */
 }
 
 .sub-head h2 {
