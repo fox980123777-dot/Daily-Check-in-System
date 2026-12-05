@@ -1,6 +1,6 @@
 // ===== 版本號 =====
 // 要跟 index.html 裡的 ?v= 數字一樣；設定頁最下面會顯示，用來確認手機是不是已經更新到新版
-const APP_VERSION = 48;
+const APP_VERSION = 49;
 
 // ===== 現在時間（測試用：可以假裝今天是別天） =====
 // 網址後面加 ?today=2026-11-13，整個 App 就會把那天當作「今天」，用來預覽明天、下個月的樣子
@@ -1457,16 +1457,22 @@ function isOutsideDialog(dialog, event) {
         event.clientY < rect.top || event.clientY > rect.bottom;
 }
 
-let recordPressOutside = false;
-recordDialog.addEventListener("pointerdown", function(event) {
-    recordPressOutside = isOutsideDialog(recordDialog, event);
-});
-recordDialog.addEventListener("click", function(event) {
-    if (recordPressOutside && isOutsideDialog(recordDialog, event)) {
-        recordDialog.close();
-    }
-    recordPressOutside = false;
-});
+// 讓某個視窗可以點外面關閉（目前用在打卡紀錄、通知）
+function closeOnBackdrop(dialog) {
+    let pressOutside = false;
+    dialog.addEventListener("pointerdown", function(event) {
+        pressOutside = isOutsideDialog(dialog, event);
+    });
+    dialog.addEventListener("click", function(event) {
+        if (pressOutside && isOutsideDialog(dialog, event)) {
+            dialog.close();
+        }
+        pressOutside = false;
+    });
+}
+
+closeOnBackdrop(recordDialog);
+closeOnBackdrop(noticeDialog);
 
 // 把畫面上所有 <i data-lucide="..."> 換成 Lucide 圖示
 // （如果沒有網路、圖示庫載不到，就跳過，App 還是能用）
