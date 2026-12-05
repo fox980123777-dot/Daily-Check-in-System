@@ -1,6 +1,6 @@
 // ===== 版本號 =====
 // 要跟 index.html 裡的 ?v= 數字一樣；設定頁最下面會顯示，用來確認手機是不是已經更新到新版
-const APP_VERSION = 45;
+const APP_VERSION = 46;
 
 // ===== 現在時間（測試用：可以假裝今天是別天） =====
 // 網址後面加 ?today=2026-11-13，整個 App 就會把那天當作「今天」，用來預覽明天、下個月的樣子
@@ -1938,7 +1938,7 @@ function openSettingsSub(name) {
     document.querySelectorAll("#page-settings .settings-sub").forEach(function(sub) {
         sub.hidden = (sub.dataset.sub !== name);
         // 關閉動畫播到一半就切換的話，直接收掉
-        sub.classList.remove("closing");
+        sub.classList.remove("pinned", "closing");
         sub.removeAttribute("style");
     });
     if (sortingType) {
@@ -1956,11 +1956,13 @@ document.querySelectorAll("#page-settings [data-open]").forEach(function(row) {
 // 按 ‹：子頁面往右滑出去（由左到右），底下直接露出主清單
 // 做法：先把子頁面「釘」在畫面上原本的位置（position: fixed），再把主清單顯示出來墊在下面，
 // 這樣滑出去的途中，後面看到的是主清單，不會是一片黑（空白）；播完再把子頁面藏起來
+// 不卡頓的重點：釘住、顯示主清單、捲回最上面這些比較花時間的事，先在這一個畫面做完，
+// 等瀏覽器畫好（兩次 requestAnimationFrame）才開始滑；結束排序模式（要重畫清單和圖示）留到滑完再做
 // 手機開了「減少動態效果」就不播，直接回去
 document.querySelectorAll("#page-settings .back-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
         const sub = btn.closest(".settings-sub");
-        if (sub.classList.contains("closing")) {
+        if (sub.classList.contains("pinned")) {
             return; // 已經在關了，連按不要重複處理
         }
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1972,19 +1974,24 @@ document.querySelectorAll("#page-settings .back-btn").forEach(function(btn) {
         sub.style.left = rect.left + "px";
         sub.style.width = rect.width + "px";
         sub.style.minHeight = (window.innerHeight - rect.top) + "px"; // 蓋到畫面最下面，主清單才不會先露出來
-        sub.classList.add("closing");
+        sub.classList.add("pinned");
 
         document.getElementById("settings-menu").hidden = false;
-        if (sortingType) {
-            setSorting(null);
-        }
         window.scrollTo(0, 0); // 子頁面是釘住的，捲回最上面也不會跟著動
 
-        sub.addEventListener("animationend", function() {
-            if (sub.classList.contains("closing")) { // 中途切到別的分頁就不用再做
-                openSettingsSub(null);
-            }
-        }, { once: true });
+        requestAnimationFrame(function() {
+            requestAnimationFrame(function() {
+                if (!sub.classList.contains("pinned")) {
+                    return; // 這中間已經切到別的分頁了
+                }
+                sub.addEventListener("animationend", function() {
+                    if (sub.classList.contains("closing")) { // 中途切到別的分頁就不用再做
+                        openSettingsSub(null);
+                    }
+                }, { once: true });
+                sub.classList.add("closing");
+            });
+        });
     });
 });
 
