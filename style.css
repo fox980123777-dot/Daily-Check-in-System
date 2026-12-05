@@ -695,7 +695,6 @@ svg {
 /* 子頁面最上面：‹ 回到設定、標題、右邊的按鈕 */
 .sub-head {
     gap: 4px;
-    margin-top: 16px; /* 跟主清單第一個標題（.menu-title）一樣 */
 }
 
 .sub-head h2 {
@@ -712,7 +711,11 @@ svg {
     overflow-x: clip; /* 滑進來的途中，不要讓畫面出現左右捲動 */
 }
 
+/* 上方 16px 跟主清單第一個標題（.menu-title）一樣
+   用 padding 不用 margin：關閉時子頁面會變成 position: fixed，
+   margin 會從「穿透到外面」變成「算在裡面」，內容就會往下跳 16px */
 .settings-sub {
+    padding-top: 16px;
     animation: slide-in-right 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

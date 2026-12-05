@@ -26,7 +26,7 @@
 
     <!-- ?v=31 是版本號：每次改了 CSS 或 JS 就把數字 +1，手機才會重新下載新檔案
          記得 script.js 最上面的 APP_VERSION 也要改成一樣的數字（設定頁最下面會顯示） -->
-    <link rel="stylesheet" href="style.css?v=48">
+    <link rel="stylesheet" href="style.css?v=49">
 </head>
 <body>
 
@@ -164,7 +164,7 @@
         </section>
 
         <!-- ===== 設定頁 ===== -->
-        <!-- 主畫面是分組清單（習慣管理、刪除項目、帳戶設定），點一列進入那一項的子頁面，左上的 ‹ 回到清單 -->
+        <!-- 主畫面是分組清單（習慣管理、收藏和冷凍、刪除項目、帳戶設定），點一列進入那一項的子頁面，左上的 ‹ 回到清單 -->
         <section id="page-settings" hidden>
             <div id="settings-menu">
                 <h3 class="menu-title">習慣管理</h3>
@@ -180,6 +180,19 @@
                     <button class="menu-row" data-open="todo">
                         <i data-lucide="list-todo"></i><span class="menu-label">待辦事項</span>
                         <span class="menu-value" id="count-todo"></span><i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
+                </div>
+
+                <!-- 收藏和冷凍：目前只有入口，功能之後再做 -->
+                <h3 class="menu-title">收藏和冷凍</h3>
+                <div class="menu-group">
+                    <button class="menu-row" data-open="freezer">
+                        <i data-lucide="refrigerator"></i><span class="menu-label">冷凍庫</span>
+                        <i data-lucide="chevron-right" class="menu-chevron"></i>
+                    </button>
+                    <button class="menu-row" data-open="collection">
+                        <i data-lucide="star"></i><span class="menu-label">收藏庫</span>
+                        <i data-lucide="chevron-right" class="menu-chevron"></i>
                     </button>
                 </div>
 
@@ -244,6 +257,23 @@
                     </div>
                 </div>
                 <ul class="habit-list" id="manage-todo-list"></ul>
+            </div>
+
+            <!-- 冷凍庫、收藏庫：功能還沒做，先放空的頁面 -->
+            <div class="settings-sub" data-sub="freezer" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>冷凍庫</h2>
+                </div>
+                <ul class="habit-list"><li class="empty">冷凍庫是空的</li></ul>
+            </div>
+
+            <div class="settings-sub" data-sub="collection" hidden>
+                <div class="section-head sub-head">
+                    <button class="icon-btn back-btn" aria-label="回到設定"><i data-lucide="chevron-left"></i></button>
+                    <h2>收藏庫</h2>
+                </div>
+                <ul class="habit-list"><li class="empty">收藏庫是空的</li></ul>
             </div>
 
             <!-- 垃圾桶：刪掉的項目會先放這裡，可以還原或永久刪除 -->
@@ -434,9 +464,9 @@
         <button class="tab" data-page="settings"><i data-lucide="settings"></i>設定</button>
     </nav>
 
-<script src="image-crop.js?v=48"></script>
-<script src="script.js?v=48"></script>
+<script src="image-crop.js?v=49"></script>
+<script src="script.js?v=49"></script>
 <!-- Firebase 登入：用 type="module" 才能在裡面用 import -->
-<script type="module" src="firebase.js?v=48"></script>
+<script type="module" src="firebase.js?v=49"></script>
 </body>
 </html>
