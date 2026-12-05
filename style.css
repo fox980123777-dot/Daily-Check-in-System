@@ -684,10 +684,6 @@ svg {
     color: var(--muted);
 }
 
-.menu-row.danger {
-    color: #dc2626;
-}
-
 /* 子頁面最上面：‹ 回到設定、標題、右邊的按鈕 */
 .sub-head {
     gap: 4px;
@@ -720,8 +716,12 @@ svg {
     }
 }
 
-/* 按 ‹ 關閉：往右滑出去（由左到右），播完 script.js 才把它藏起來、顯示主清單 */
+/* 按 ‹ 關閉：往右滑出去（由左到右）
+   script.js 會先用 top/left/width 把它釘在原本的位置，主清單墊在下面，
+   所以要有底色才蓋得住主清單；播完 script.js 才把它藏起來 */
 .settings-sub.closing {
+    position: fixed;
+    background: var(--bg);
     animation: slide-out-right 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
     pointer-events: none; /* 滑出去的途中不要再被點到 */
 }

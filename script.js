@@ -1,6 +1,6 @@
 // ===== 版本號 =====
 // 要跟 index.html 裡的 ?v= 數字一樣；設定頁最下面會顯示，用來確認手機是不是已經更新到新版
-const APP_VERSION = 44;
+const APP_VERSION = 45;
 
 // ===== 現在時間（測試用：可以假裝今天是別天） =====
 // 網址後面加 ?today=2026-11-13，整個 App 就會把那天當作「今天」，用來預覽明天、下個月的樣子
@@ -1937,7 +1937,9 @@ function openSettingsSub(name) {
     document.getElementById("settings-menu").hidden = (name !== null);
     document.querySelectorAll("#page-settings .settings-sub").forEach(function(sub) {
         sub.hidden = (sub.dataset.sub !== name);
-        sub.classList.remove("closing"); // 關閉動畫播到一半就切換的話，直接收掉
+        // 關閉動畫播到一半就切換的話，直接收掉
+        sub.classList.remove("closing");
+        sub.removeAttribute("style");
     });
     if (sortingType) {
         setSorting(null); // 離開子頁面就結束排序模式
@@ -1951,7 +1953,9 @@ document.querySelectorAll("#page-settings [data-open]").forEach(function(row) {
     });
 });
 
-// 按 ‹：子頁面先往右滑出去（由左到右），播完再回到主清單
+// 按 ‹：子頁面往右滑出去（由左到右），底下直接露出主清單
+// 做法：先把子頁面「釘」在畫面上原本的位置（position: fixed），再把主清單顯示出來墊在下面，
+// 這樣滑出去的途中，後面看到的是主清單，不會是一片黑（空白）；播完再把子頁面藏起來
 // 手機開了「減少動態效果」就不播，直接回去
 document.querySelectorAll("#page-settings .back-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
@@ -1963,7 +1967,19 @@ document.querySelectorAll("#page-settings .back-btn").forEach(function(btn) {
             openSettingsSub(null);
             return;
         }
+        const rect = sub.getBoundingClientRect();
+        sub.style.top = rect.top + "px";
+        sub.style.left = rect.left + "px";
+        sub.style.width = rect.width + "px";
+        sub.style.minHeight = (window.innerHeight - rect.top) + "px"; // 蓋到畫面最下面，主清單才不會先露出來
         sub.classList.add("closing");
+
+        document.getElementById("settings-menu").hidden = false;
+        if (sortingType) {
+            setSorting(null);
+        }
+        window.scrollTo(0, 0); // 子頁面是釘住的，捲回最上面也不會跟著動
+
         sub.addEventListener("animationend", function() {
             if (sub.classList.contains("closing")) { // 中途切到別的分頁就不用再做
                 openSettingsSub(null);
@@ -2025,13 +2041,6 @@ document.getElementById("note-form").addEventListener("submit", function(event) 
 
 document.getElementById("note-cancel").addEventListener("click", function() {
     noteDialog.close();
-});
-
-document.getElementById("reset-btn").addEventListener("click", function() {
-    if (confirm("確定要清除所有打卡紀錄嗎？（習慣清單會保留）")) {
-        saveRecords({}); // 用 saveRecords 清空，雲端才會一起清掉
-        render();
-    }
 });
 
 // ===== 備份資料：匯出 =====
