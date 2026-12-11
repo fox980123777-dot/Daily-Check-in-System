@@ -1,6 +1,6 @@
 // ===== 版本號 =====
 // 要跟 index.html 裡的 ?v= 數字一樣；設定頁最下面會顯示，用來確認手機是不是已經更新到新版
-const APP_VERSION = 51;
+const APP_VERSION = 52;
 
 // ===== 現在時間（測試用：可以假裝今天是別天） =====
 // 網址後面加 ?today=2026-11-13，整個 App 就會把那天當作「今天」，用來預覽明天、下個月的樣子
@@ -376,6 +376,24 @@ function todoInfo(todo) {
     return info;
 }
 
+// 某一天完成的待辦事項（日曆、打卡紀錄用）
+function todosDoneOn(dayKey) {
+    return loadHabits().filter(function(h) { return isTodo(h) && h.done === dayKey; });
+}
+
+// 日曆、打卡紀錄裡「完成的待辦事項」那一列
+function makeDoneTodoRow(todo, dayKey, memo) {
+    const row = document.createElement("li");
+    row.className = "setting-row";
+    row.appendChild(makeItemIcon(todo));
+    const text = makeHabitText(todo.name, "待辦事項 · 已完成");
+    addMemo(text, memo);
+    row.appendChild(text);
+    row.appendChild(makeNoteButton(todo, dayKey));
+    row.appendChild(makeIcon("circle-check"));
+    return row;
+}
+
 // 待辦事項打勾 / 取消
 function toggleTodo(id) {
     const habits = loadHabits();
@@ -702,8 +720,8 @@ function renderCalendar() {
         if (hasCheckin(records, date)) {
             cell.classList.add("done");
             checkinDays = checkinDays + 1;
-        } else if (records[key] !== undefined) {
-            cell.classList.add("partial"); // 有打勾，但只有不算入連續打卡的項目
+        } else if (records[key] !== undefined || todosDoneOn(key).length > 0) {
+            cell.classList.add("partial"); // 有打勾，但只有不算入連續打卡的項目（或只完成了待辦事項）
         }
         if (key === todayKey) {
             cell.classList.add("today");
@@ -730,8 +748,9 @@ function renderCalendar() {
     list.innerHTML = "";
     const doneIds = records[selectedDay] || [];
     const dayNotes = loadNotes()[selectedDay] || {};
+    const doneTodos = todosDoneOn(selectedDay);
 
-    if (doneIds.length === 0 && Object.keys(dayNotes).length === 0) {
+    if (doneIds.length === 0 && doneTodos.length === 0 && Object.keys(dayNotes).length === 0) {
         list.appendChild(makeEmpty("這天沒有打卡"));
     }
     doneIds.forEach(function(id) {
@@ -757,8 +776,12 @@ function renderCalendar() {
         }
         list.appendChild(row);
     });
+    // 這天完成的待辦事項
+    doneTodos.forEach(function(todo) {
+        list.appendChild(makeDoneTodoRow(todo, selectedDay, dayNotes[todo.id]));
+    });
     // 沒打勾、但有寫筆記的項目也列出來
-    appendNoteOnlyRows(list, selectedDay, doneIds);
+    appendNoteOnlyRows(list, selectedDay, doneIds.concat(doneTodos.map(function(t) { return t.id; })));
 }
 
 // ===== 設定頁：排序模式 =====
@@ -848,7 +871,10 @@ function startDrag(event, row) {
 
 function renderSettings() {
     // 已完成的短期目標在收藏庫（renderCollection）、冷凍中的在冷凍庫（renderFreezer），不放這裡
-    const habits = loadHabits().filter(function(h) { return !isGoalEnded(h) && !isFrozen(h); });
+    // 已完成的待辦事項也不放這裡（資料還留著，日曆看得到哪天完成）
+    const habits = loadHabits().filter(function(h) {
+        return !isGoalEnded(h) && !isFrozen(h) && !(isTodo(h) && h.done);
+    });
     // 分成三類，跟今日頁一樣：長期習慣、短期進度、待辦事項
     const lists = {
         habit: document.getElementById("manage-habit-list"),
@@ -885,9 +911,7 @@ function renderSettings() {
             }
         }
         if (isTodo(item)) {
-            note = item.done
-                ? item.done.slice(5).replace("-", "/") + " 已完成"
-                : "期限 " + item.end.slice(5).replace("-", "/");
+            note = "期限 " + item.end.slice(5).replace("-", "/");
         }
         row.appendChild(makeHabitText(item.name, note));
         row.dataset.id = item.id;
@@ -1402,7 +1426,8 @@ function renderRecord() {
     list.innerHTML = "";
 
     const dayNotes = loadNotes()[recordDay] || {};
-    if (items.length === 0 && doneIds.length === 0 && Object.keys(dayNotes).length === 0) {
+    const doneTodos = todosDoneOn(recordDay);
+    if (items.length === 0 && doneIds.length === 0 && doneTodos.length === 0 && Object.keys(dayNotes).length === 0) {
         list.appendChild(makeEmpty("這天還沒有任何習慣"));
     }
 
@@ -1445,8 +1470,14 @@ function renderRecord() {
         list.appendChild(row);
     });
 
-    // 上面都沒列到、但那天有寫筆記的（例如待辦事項）
-    appendNoteOnlyRows(list, recordDay, items.map(function(h) { return h.id; }).concat(doneIds));
+    // 那天完成的待辦事項
+    doneTodos.forEach(function(todo) {
+        list.appendChild(makeDoneTodoRow(todo, recordDay, dayNotes[todo.id]));
+    });
+
+    // 上面都沒列到、但那天有寫筆記的（例如沒完成的待辦事項）
+    appendNoteOnlyRows(list, recordDay, items.map(function(h) { return h.id; })
+        .concat(doneIds, doneTodos.map(function(t) { return t.id; })));
 
     drawIcons();
 }
